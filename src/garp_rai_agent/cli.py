@@ -14,7 +14,7 @@ from rich.panel import Panel
 from rich.table import Table
 
 from .agent import GarpRaiAgent
-from .config import AgentConfig
+from .config import AgentConfig, ProgramId
 
 app = typer.Typer(
     name="rai-agent",
@@ -24,14 +24,16 @@ app = typer.Typer(
 console = Console()
 
 
-def _agent() -> GarpRaiAgent:
-    return GarpRaiAgent(AgentConfig())
+def _agent(program: ProgramId = "rai") -> GarpRaiAgent:
+    return GarpRaiAgent(AgentConfig(program=program))
 
 
 @app.command()
-def sync() -> None:
-    """Extract live curriculum, modules, chapters, and exam dates from garp.org/rai."""
-    agent = _agent()
+def sync(
+    program: ProgramId = typer.Option("rai", "--program", help="Program: rai, frm-part1, or frm-part2."),
+) -> None:
+    """Extract live curriculum, modules, chapters, and exam dates."""
+    agent = _agent(program)
     with console.status("Extracting curriculum and 2027 exam logistics from garp.org/rai..."):
         snapshot = agent.sync_curriculum(force_refresh=True)
 
@@ -50,9 +52,10 @@ def sync() -> None:
 @app.command()
 def ingest(
     file: Optional[Path] = typer.Option(None, "--file", "-f", help="Optional extra PDF/MD/TXT file to include."),
+    program: ProgramId = typer.Option("rai", "--program", help="Program: rai, frm-part1, or frm-part2."),
 ) -> None:
     """Ingest local PDF, Markdown, or text study materials from materials/."""
-    agent = _agent()
+    agent = _agent(program)
     extra = [file] if file else None
     with console.status("Indexing local study materials..."):
         index = agent.ingest_materials(extra_paths=extra)
@@ -65,20 +68,22 @@ def ingest(
 @app.command()
 def plan(
     daily_minutes: int = typer.Option(30, "--daily-minutes", "-m", help="Target study minutes per day."),
-    exam_date: str = typer.Option("2027-04-03", "--exam-date", help="Target exam date (YYYY-MM-DD)."),
+    exam_date: Optional[str] = typer.Option(None, "--exam-date", help="Target exam date (YYYY-MM-DD)."),
     start_date: Optional[str] = typer.Option(None, "--start-date", help="Plan start date (YYYY-MM-DD)."),
     days: int = typer.Option(14, "--show", "-n", help="Number of upcoming plan days to display."),
+    program: ProgramId = typer.Option("rai", "--program", help="Program: rai, frm-part1, or frm-part2."),
 ) -> None:
-    """Generate or refresh the adaptive daily study planner up to the April 2027 exam."""
-    agent = _agent()
+    """Generate or refresh the adaptive daily study planner."""
+    agent = _agent(program)
     s_date = date.fromisoformat(start_date) if start_date else None
-    e_date = date.fromisoformat(exam_date)
+    resolved_exam = exam_date or agent.config.target_exam_date
+    e_date = date.fromisoformat(resolved_exam)
     entries = agent.build_or_refresh_plan(
         start_date=s_date,
         exam_date=e_date,
         daily_minutes=daily_minutes,
     )
-    table = Table(title=f"GARP RAI Daily Planner ({len(entries)} total days -> {exam_date})")
+    table = Table(title=f"{program.upper()} Daily Planner ({len(entries)} total days -> {resolved_exam})")
     table.add_column("Day", justify="right", style="cyan")
     table.add_column("Date", style="green")
     table.add_column("Phase")
@@ -103,9 +108,10 @@ def plan(
 @app.command()
 def today(
     study_date: Optional[str] = typer.Option(None, "--date", "-d", help="View plan for YYYY-MM-DD."),
+    program: ProgramId = typer.Option("rai", "--program", help="Program: rai, frm-part1, or frm-part2."),
 ) -> None:
     """Display today's study brief, learning objectives, excerpts, and flashcards."""
-    agent = _agent()
+    agent = _agent(program)
     target = date.fromisoformat(study_date) if study_date else None
     entry, bundle = agent.get_today_bundle(target_date=target)
 
@@ -133,9 +139,11 @@ def today(
 
 
 @app.command()
-def quiz() -> None:
+def quiz(
+    program: ProgramId = typer.Option("rai", "--program", help="Program: rai, frm-part1, or frm-part2."),
+) -> None:
     """Run an interactive active-recall quiz for today's study topic."""
-    agent = _agent()
+    agent = _agent(program)
     entry, bundle = agent.get_today_bundle()
     labels = ["A", "B", "C", "D"]
     score = 0
@@ -170,9 +178,10 @@ def alert(
         ..., "--slot", "-s", help="Alert slot: morning (08:30), afternoon (13:30), or evening (20:30)."
     ),
     no_toast: bool = typer.Option(False, "--no-toast", help="Write digest only without Windows Toast popup."),
+    program: ProgramId = typer.Option("rai", "--program", help="Program: rai, frm-part1, or frm-part2."),
 ) -> None:
     """Generate the scheduled digest and fire a Windows desktop Toast notification."""
-    agent = _agent()
+    agent = _agent(program)
     result = agent.trigger_alert(slot=slot, send_toast=not no_toast)
     console.print(
         f"[green]Alert dispatched[/green] ({result['slot']}): {result['toast_title']}\n"
@@ -184,9 +193,10 @@ def alert(
 def complete(
     study_date: Optional[str] = typer.Option(None, "--date", "-d", help="Date to mark complete (YYYY-MM-DD)."),
     notes: Optional[str] = typer.Option(None, "--notes", "-n", help="Optional reflection or weak-area note."),
+    program: ProgramId = typer.Option("rai", "--program", help="Program: rai, frm-part1, or frm-part2."),
 ) -> None:
     """Mark today's (or a specific date's) study session as completed."""
-    agent = _agent()
+    agent = _agent(program)
     updated = agent.mark_completed(study_date=study_date, status="completed", notes=notes)
     if not updated:
         console.print("[red]No matching planned day found.[/red]")
@@ -195,9 +205,11 @@ def complete(
 
 
 @app.command()
-def status() -> None:
-    """Show overall GARP RAI study progress, quiz accuracy, and today's alerts."""
-    agent = _agent()
+def status(
+    program: ProgramId = typer.Option("rai", "--program", help="Program: rai, frm-part1, or frm-part2."),
+) -> None:
+    """Show overall study progress, quiz accuracy, and today's alerts."""
+    agent = _agent(program)
     agent.ensure_initialized()
     summary = agent.planner.get_progress_summary()
     table = Table(title="GARP RAI Study Progress")

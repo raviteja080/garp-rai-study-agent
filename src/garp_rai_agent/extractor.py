@@ -14,6 +14,7 @@ from bs4 import BeautifulSoup
 from pypdf import PdfReader
 
 from .config import AgentConfig
+from .frm_catalog import build_frm_snapshot
 from .models import (
     CurriculumModule,
     CurriculumSnapshot,
@@ -223,7 +224,12 @@ class GarpRaiExtractor:
         return BeautifulSoup(resp.text, "lxml")
 
     def extract_from_web(self) -> CurriculumSnapshot:
-        """Fetch live GARP RAI pages and parse curriculum, exam logistics, and FAQs."""
+        """Fetch live GARP RAI pages or load the 2027 FRM catalog and save snapshot."""
+        if self.config.program in ("frm-part1", "frm-part2"):
+            snapshot = build_frm_snapshot(self.config.program, self.config.timezone_name)
+            self.save_snapshot(snapshot)
+            return snapshot
+
         soups: dict[str, BeautifulSoup] = {}
         for url in RAI_URLS:
             soups[url] = self._fetch_soup(url)

@@ -23,9 +23,9 @@ PhaseName = Literal[
 def _phase_for_module(module_id: str, is_optional: bool) -> PhaseName:
     if is_optional or "case-studies" in module_id:
         return "Case Studies"
-    if "intro" in module_id:
+    if "intro" in module_id or "foundations" in module_id:
         return "Foundation"
-    if "tools" in module_id:
+    if any(k in module_id for k in ("tools", "quantitative", "financial-markets", "valuation", "market-risk", "credit-risk")):
         return "Deep Dive"
     return "Governance & Risk"
 

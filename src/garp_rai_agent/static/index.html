@@ -141,17 +141,22 @@
 <body>
   <header>
     <div class="brand">
-      <div class="logo">RAI</div>
+      <div class="logo" id="brandLogo">RAI</div>
       <div>
-        <h1>GARP Risk & AI (RAI™) Study Agent</h1>
+        <h1 id="brandTitle">GARP Risk & AI (RAI™) Study Agent</h1>
         <small>Curriculum Extractor · Adaptive Daily Planner · 3x/Day Study Alerts</small>
       </div>
     </div>
     <div class="header-stats">
+      <select id="programSelect" onchange="switchProgram(this.value)" title="Select GARP Exam Track">
+        <option value="rai">GARP RAI™ (Risk &amp; AI)</option>
+        <option value="frm-part1">2027 FRM® Part I</option>
+        <option value="frm-part2">2027 FRM® Part II</option>
+      </select>
       <span class="pill" id="pillExam">Exam: <strong>--</strong></span>
       <span class="pill" id="pillProgress">Progress: <strong>0%</strong></span>
       <span class="pill" id="pillQuiz">Quiz Accuracy: <strong>--</strong></span>
-      <button class="secondary" onclick="syncCurriculum(this)">Sync garp.org/rai</button>
+      <button class="secondary" id="btnSync" onclick="syncCurriculum(this)">Sync Curriculum</button>
     </div>
   </header>
 
@@ -256,6 +261,10 @@
               <input type="number" id="planMinutes" value="30" min="15" max="300" />
             </div>
             <div>
+              <label class="muted" style="display:block; font-size:12px;">Exam Window</label>
+              <select id="planWindowPreset" onchange="applyExamWindow(this.value)"></select>
+            </div>
+            <div>
               <label class="muted" style="display:block; font-size:12px;">Target Exam Date</label>
               <input type="date" id="planExamDate" value="2027-04-03" />
             </div>
@@ -306,7 +315,7 @@
           <p class="muted">Enable browser notifications while this tab is open, or download the recurring calendar file so alerts reach your phone and desktop even offline.</p>
           <div style="display:flex; flex-wrap:wrap; gap:10px; margin-bottom:14px;">
             <button class="success" onclick="enableBrowserNotifications()">Enable Browser Notifications</button>
-            <a class="btn" href="/api/alerts/ics" download="garp_rai_3x_daily_alerts.ics">Download 3x/Day .ICS Calendar</a>
+            <a class="btn" id="icsDownloadLink" href="/api/alerts/ics?program=rai" download="garp_rai_3x_daily_alerts.ics">Download 3x/Day .ICS Calendar</a>
             <button class="secondary" onclick="testNotification()">Test Browser Alert</button>
           </div>
           <div id="notifStatus" class="muted" style="font-size:13px; margin-bottom:14px;"></div>
@@ -327,6 +336,8 @@
 
   <script>
     let currentStudyDate = null;
+    let activeProgram = localStorage.getItem("garp_active_program") || "rai";
+    let programsMeta = {};
     const SLOT_TIMES = [
       { slot: "morning", hour: 8, minute: 30, label: "08:30 Morning Study Brief" },
       { slot: "afternoon", hour: 13, minute: 30, label: "13:30 Afternoon Recall Quiz" },
@@ -364,11 +375,17 @@
     }
 
     async function loadToday(dateStr = null) {
-      const url = dateStr ? `/api/today?date=${encodeURIComponent(dateStr)}` : "/api/today";
+      const url = dateStr
+        ? `/api/today?program=${encodeURIComponent(activeProgram)}&date=${encodeURIComponent(dateStr)}`
+        : `/api/today?program=${encodeURIComponent(activeProgram)}`;
       const data = await api(url);
-      const { entry, bundle, progress } = data;
+      const { entry, bundle, progress, program_meta } = data;
       currentStudyDate = entry.study_date;
       updateHeader(progress);
+      if (program_meta) {
+        document.getElementById("brandTitle").textContent = `${program_meta.label} Study Agent`;
+        document.getElementById("brandLogo").textContent = activeProgram === "rai" ? "RAI" : "FRM";
+      }
 
       document.getElementById("todayMeta").textContent = `Day ${entry.day_number} · ${entry.study_date} · ${entry.phase} · ${entry.planned_minutes} min`;
       document.getElementById("todayTitle").textContent = bundle.topic_title;
@@ -433,6 +450,7 @@
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
+          program: activeProgram,
           study_date: currentStudyDate,
           unit_id: unitId,
           question,
@@ -447,7 +465,7 @@
       const res = await api(`/api/plan/${currentStudyDate}/status`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ status: "completed" }),
+        body: JSON.stringify({ program: activeProgram, status: "completed" }),
       });
       updateHeader(res.progress);
       showBanner("Day Completed", `Logged ${currentStudyDate} as complete!`);
@@ -459,19 +477,20 @@
       btn.disabled = true;
       btn.textContent = "Syncing...";
       try {
-        const res = await api("/api/sync", { method: "POST" });
-        showBanner("Curriculum Synced", `Extracted ${res.modules} modules and ${res.units} units from garp.org/rai.`);
+        const res = await api(`/api/sync?program=${encodeURIComponent(activeProgram)}`, { method: "POST" });
+        showBanner("Curriculum Synced", `Loaded ${res.modules} modules and ${res.units} units.`);
         await loadCurriculum();
         await loadToday(currentStudyDate);
       } finally {
         btn.disabled = false;
-        btn.textContent = "Sync garp.org/rai";
+        btn.textContent = "Sync Curriculum";
       }
     }
 
     async function loadPlan() {
       const phase = document.getElementById("planPhaseFilter").value;
-      const url = phase ? `/api/plan?phase=${encodeURIComponent(phase)}` : "/api/plan";
+      const base = `/api/plan?program=${encodeURIComponent(activeProgram)}`;
+      const url = phase ? `${base}&phase=${encodeURIComponent(phase)}` : base;
       const data = await api(url);
       document.getElementById("planTableBody").innerHTML = data.entries.map(e => `
         <tr class="clickable" onclick="openPlannedDay('${e.study_date}')">
@@ -491,12 +510,12 @@
     }
 
     async function regeneratePlan() {
-      const daily_minutes = parseInt(document.getElementById("planMinutes").value || "60", 10);
+      const daily_minutes = parseInt(document.getElementById("planMinutes").value || "30", 10);
       const exam_date = document.getElementById("planExamDate").value || "2027-04-03";
       const res = await api("/api/plan", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ daily_minutes, exam_date }),
+        body: JSON.stringify({ program: activeProgram, daily_minutes, exam_date }),
       });
       showBanner("Plan Rebuilt", `Generated ${res.total_days} study days targeting ${exam_date}.`);
       await loadPlan();
@@ -504,7 +523,7 @@
     }
 
     async function loadCurriculum() {
-      const snap = await api("/api/curriculum");
+      const snap = await api(`/api/curriculum?program=${encodeURIComponent(activeProgram)}`);
       document.getElementById("curriculumList").innerHTML = snap.modules.map(m => `
         <div style="padding:12px 0; border-bottom:1px solid var(--border);">
           <strong>${m.order_index}. ${m.title}</strong> ${m.is_optional ? '<span class="tag">Optional</span>' : ''}
@@ -512,7 +531,7 @@
           ${m.chapters.length ? `<ul style="margin:6px 0 0;">${m.chapters.map(c => `<li>${c}</li>`).join("")}</ul>` : ""}
         </div>
       `).join("");
-      const mats = await api("/api/materials");
+      const mats = await api(`/api/materials?program=${encodeURIComponent(activeProgram)}`);
       document.getElementById("materialsStatus").textContent =
         `Indexed files: ${Object.keys(mats.indexed_files).join(", ") || "None yet"} (${mats.chunk_count} chunks)`;
     }
@@ -522,7 +541,7 @@
       if (!input.files.length) return alert("Choose a .pdf, .md, or .txt file first.");
       const fd = new FormData();
       fd.append("file", input.files[0]);
-      const res = await api("/api/upload", { method: "POST", body: fd });
+      const res = await api(`/api/upload?program=${encodeURIComponent(activeProgram)}`, { method: "POST", body: fd });
       showBanner("Material Indexed", `Uploaded ${res.uploaded} (${res.total_chunks} total chunks).`);
       await loadCurriculum();
       await loadToday(currentStudyDate);
@@ -550,7 +569,7 @@
       const res = await api("/api/chat", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ question, study_date: currentStudyDate, gemini_api_key: key || null }),
+        body: JSON.stringify({ program: activeProgram, question, study_date: currentStudyDate, gemini_api_key: key || null }),
       });
       box.innerHTML += `<div class="msg bot"></div>`;
       box.lastElementChild.textContent = `${res.answer}\n\n[${res.provider}]`;
@@ -561,7 +580,7 @@
       const res = await api("/api/alerts/trigger", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ slot, send_toast: false, study_date: currentStudyDate }),
+        body: JSON.stringify({ program: activeProgram, slot, send_toast: false, study_date: currentStudyDate }),
       });
       document.getElementById("alertPreviewCard").style.display = "block";
       document.getElementById("alertPreviewTitle").textContent = res.toast_title;
@@ -618,9 +637,36 @@
       }
     }, 20000);
 
+    function updateProgramControls() {
+      const meta = programsMeta[activeProgram];
+      if (!meta) return;
+      const sel = document.getElementById("planWindowPreset");
+      sel.innerHTML = meta.windows.map(w => `<option value="${w.date}">${w.label}</option>`).join("");
+      document.getElementById("planExamDate").value = meta.default_exam_date;
+      const ics = document.getElementById("icsDownloadLink");
+      ics.href = `/api/alerts/ics?program=${encodeURIComponent(activeProgram)}`;
+      ics.download = `garp_${activeProgram}_3x_daily_alerts.ics`;
+    }
+
+    function applyExamWindow(dateVal) {
+      if (dateVal) document.getElementById("planExamDate").value = dateVal;
+    }
+
+    async function switchProgram(prog) {
+      activeProgram = prog;
+      localStorage.setItem("garp_active_program", prog);
+      currentStudyDate = null;
+      updateProgramControls();
+      await Promise.all([loadToday(), loadPlan(), loadCurriculum()]);
+    }
+
     (async () => {
       const savedKey = localStorage.getItem("garp_rai_gemini_key");
       if (savedKey) document.getElementById("geminiKeyInput").value = savedKey;
+      const metaRes = await api("/api/programs");
+      programsMeta = metaRes.programs || {};
+      document.getElementById("programSelect").value = activeProgram;
+      updateProgramControls();
       renderAlertSlots();
       await Promise.all([loadToday(), loadPlan(), loadCurriculum()]);
     })();

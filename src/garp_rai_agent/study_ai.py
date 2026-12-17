@@ -253,11 +253,179 @@ _CURATED_KNOWLEDGE: dict[str, dict[str, Any]] = {
             "Material changes in input distributions (PSI/drift), performance decay, or scope expansion invalidate original validation assumptions and require re-validation.",
         ),
     },
+    "building blocks": {
+        "risk": "Confusing expected loss (priced into margins/provisions) with unexpected loss (requires economic capital) leads to undercapitalized tail exposures.",
+        "mcq": (
+            "In enterprise risk management, how are Expected Loss (EL) and Unexpected Loss (UL) treated financially?",
+            [
+                "EL is covered by pricing and loan-loss reserves, whereas UL is absorbed by economic and regulatory capital",
+                "Both EL and UL are ignored until default occurs",
+                "UL is always smaller than EL in credit portfolios",
+                "Capital is held exclusively for Expected Loss",
+            ],
+            0,
+            "Expected loss is an anticipated cost covered through provisions and pricing; capital buffers absorb unexpected volatility (UL).",
+        ),
+    },
+    "capm": {
+        "risk": "Relying solely on CAPM single-factor beta misses size, value, liquidity, and credit-spread factor exposures during market stress.",
+        "mcq": (
+            "Which performance metric divides excess portfolio return above the risk-free rate by systematic beta rather than total standard deviation?",
+            [
+                "Sharpe ratio",
+                "Treynor performance index",
+                "Tracking error",
+                "Sortino ratio",
+            ],
+            1,
+            "Treynor uses systematic beta in the denominator ((Rp - Rf) / beta_p), whereas Sharpe uses total volatility.",
+        ),
+    },
+    "probability": {
+        "risk": "Assuming independence when events are only conditionally independent—or misapplying priors—distorts Bayesian default and fraud inference.",
+        "mcq": (
+            "Under Bayes' rule, how does a low base rate (prior probability of default) affect the posterior probability given a noisy warning signal?",
+            [
+                "Even with high test sensitivity, a very low base rate causes many false positives unless false-positive rate is near zero",
+                "The prior probability cancels out completely",
+                "Posterior probability always equals test sensitivity",
+                "Base rates only matter for continuous distributions",
+            ],
+            0,
+            "By Bayes' theorem, P(D|+) = P(+|D)P(D) / P(+); rare events require considering the base rate to avoid the base-rate fallacy.",
+        ),
+    },
+    "futures": {
+        "risk": "Basis risk arises when the spot asset price and futures price do not converge perfectly at the hedge horizon or when cross-hedging mismatched assets.",
+        "mcq": (
+            "When hedging an exposure with futures contracts using minimum-variance hedge ratio h*, what does 'tailing the hedge' adjust for?",
+            [
+                "Daily marking-to-market interest effects on futures variation margin vs. forward settlement",
+                "Eliminating all basis risk completely",
+                "Converting an American option to European",
+                "Removing exchange initial margin requirements",
+            ],
+            0,
+            "Tailing adjusts the hedge ratio by the spot-to-futures value ratio (N* = h* * V_A / V_F) to account for daily futures settlement.",
+        ),
+    },
+    "options": {
+        "risk": "Dynamic delta hedging breaks down under large price jumps (gamma risk) and stochastic volatility changes (vega risk).",
+        "mcq": (
+            "A trader holds a short call option position and maintains delta-neutrality by trading the underlying stock. Which Greek measures the sensitivity of delta to stock price moves that forces frequent rebalancing?",
+            [
+                "Rho",
+                "Gamma",
+                "Theta",
+                "Vega",
+            ],
+            1,
+            "Gamma is the second derivative of option value with respect to underlying price (rate of change of delta); high gamma creates rebalancing/jump risk.",
+        ),
+    },
+    "var": {
+        "risk": "VaR violates subadditivity for skewed/fat-tailed portfolios and says nothing about loss severity beyond the confidence threshold.",
+        "mcq": (
+            "Why is Expected Shortfall (ES) considered a coherent risk measure whereas Value-at-Risk (VaR) is not?",
+            [
+                "ES satisfies subadditivity (diversification cannot increase measured risk) and captures average tail loss beyond the quantile",
+                "VaR can never be calculated via historical simulation",
+                "ES ignores extreme tail observations",
+                "VaR always exceeds Expected Shortfall at the same confidence level",
+            ],
+            0,
+            "VaR can violate subadditivity for non-elliptical or discontinuous payoffs, whereas ES averages losses in the tail and satisfies all coherence axioms.",
+        ),
+    },
+    "duration": {
+        "risk": "Duration alone understates bond price gains when yields fall and overstates losses when yields rise unless positive convexity is included.",
+        "mcq": (
+            "For a fixed-income portfolio exposed to non-parallel yield-curve twists (steepening/flattening), which hedging metric improves upon parallel DV01?",
+            [
+                "Key Rate 01 (KR01) and PCA factor hedging",
+                "Macaulay duration alone",
+                "Sharpe ratio",
+                "Historical beta to equities",
+            ],
+            0,
+            "KR01 and PCA factor sensitivities capture localized and non-parallel shifts across maturity buckets that single-factor DV01 misses.",
+        ),
+    },
+    "credit": {
+        "risk": "Wrong-way risk occurs when counterparty exposure increases precisely when the counterparty's credit quality deteriorates.",
+        "mcq": (
+            "A bank buys put protection on a corporate borrower's equity from a subsidiary of that same borrower. What counterparty risk is present?",
+            [
+                "Right-way risk",
+                "Specific wrong-way risk",
+                "Settlement-only risk",
+                "Liquidity black hole",
+            ],
+            1,
+            "Exposure rises exactly as the reference/counterparty credit deteriorates due to a legal/economic link—classic specific wrong-way risk.",
+        ),
+    },
+    "basel": {
+        "risk": "Under Basel III final reforms, internal IRB models cannot push total risk-weighted assets below the 72.5% standardized output floor.",
+        "mcq": (
+            "Under the Basel III Standardized Measurement Approach (SMA) for operational risk, what two components determine operational risk capital?",
+            [
+                "Business Indicator Component (BIC) multiplied by the Internal Loss Multiplier (ILM)",
+                "Value-at-Risk multiplied by 3",
+                "Gross income times 15% only",
+                "Tier 1 capital divided by RWA",
+            ],
+            0,
+            "SMA replaces BIA/SA/AMA with a standardized BIC scaled by the firm's historical loss experience via the Internal Loss Multiplier (ILM).",
+        ),
+    },
+    "liquidity": {
+        "risk": "Endogenous liquidity black holes emerge when mark-to-market stop-losses and margin calls force synchronized fire sales across leveraged participants.",
+        "mcq": (
+            "In Basel III liquidity regulation, what does the Liquidity Coverage Ratio (LCR) require?",
+            [
+                "High-Quality Liquid Assets (HQLA) >= 100% of total net cash outflows over a 30-day stress scenario",
+                "Available stable funding >= 100% of required stable funding over 1 year",
+                "Total capital >= 8% of risk-weighted assets",
+                "Zero reliance on repo funding",
+            ],
+            0,
+            "LCR covers 30-day short-term liquidity stress (HQLA / Net 30-day Outflows >= 100%), while NSFR addresses the 1-year structural funding horizon.",
+        ),
+    },
+    "current issues": {
+        "risk": "Shared foundation-model providers in capital markets create third-party concentration, synchronized herding, and cyber/misalignment vulnerabilities.",
+        "mcq": (
+            "According to FSB (Nov 2024) and IMF (Oct 2024) analyses of AI in financial markets, which channel poses a key macro-financial stability concern?",
+            [
+                "Third-party AI provider concentration and correlated model reactions amplifying market volatility",
+                "Complete elimination of cyber risk",
+                "Lower trading volumes eliminating all liquidity risk",
+                "Guaranteed elimination of model risk",
+            ],
+            0,
+            "FSB and IMF highlight third-party concentration, correlated algorithmic strategies, cyber risks, and model opacity as systemic AI vulnerabilities.",
+        ),
+    },
 }
 
 
 def _match_curated_entry(unit: StudyUnit) -> dict[str, Any]:
     haystack = f"{unit.title} {unit.module_title} {unit.summary}".lower()
+    if unit.module_id.startswith("frm"):
+        for key in (
+            "current issues", "building blocks", "capm", "probability", "futures",
+            "options", "duration", "basel", "liquidity", "credit", "var",
+        ):
+            if key in haystack:
+                return _CURATED_KNOWLEDGE[key]
+        if "market risk" in haystack:
+            return _CURATED_KNOWLEDGE["var"]
+        if "operational" in haystack:
+            return _CURATED_KNOWLEDGE["basel"]
+        if "investment" in haystack:
+            return _CURATED_KNOWLEDGE["capm"]
+        return _CURATED_KNOWLEDGE["building blocks"]
     for key, payload in _CURATED_KNOWLEDGE.items():
         if key in haystack:
             return payload
@@ -266,6 +434,28 @@ def _match_curated_entry(unit: StudyUnit) -> dict[str, Any]:
 
 def _curated_resources_for_unit(unit: StudyUnit) -> tuple[list[ResourceLink], list[ResourceLink]]:
     """Return verified official study material links and YouTube explainer links for a unit."""
+    is_frm = unit.module_id.startswith("frm")
+    if is_frm:
+        study_links = [
+            ResourceLink(title="GARP FRM Study Materials & Practice Exams", url="https://www.garp.org/frm/study-materials", kind="official"),
+            ResourceLink(title="2027 FRM Candidate Guide", url="https://www.garp.org/landing/frm-candidate-guide", kind="official"),
+            ResourceLink(title="GARP FRM Exam Logistics & 2027 Dates", url="https://www.garp.org/frm/exam-logistics", kind="official"),
+        ]
+        youtube_links = [
+            ResourceLink(title="Bionic Turtle — FRM Quantitative & Risk Deep Dives", url="https://www.youtube.com/@bionicturtle", kind="youtube"),
+            ResourceLink(title="AnalystPrep — FRM Part I & II Exam Prep", url="https://www.youtube.com/@AnalystPrep", kind="youtube"),
+            ResourceLink(title="GARP Official YouTube Channel", url="https://www.youtube.com/@GARPvideo", kind="youtube"),
+            ResourceLink(
+                title=f"YouTube Topic Search: FRM {unit.title}",
+                url=f"https://www.youtube.com/results?search_query=FRM+{unit.title.replace(' ', '+')}",
+                kind="youtube",
+            ),
+        ]
+        if any(k in unit.title.lower() for k in ("probability", "regression", "machine-learning", "statistics")):
+            youtube_links.append(ResourceLink(title="StatQuest — Statistics & Machine Learning", url="https://www.youtube.com/@statquest", kind="youtube"))
+            youtube_links.append(ResourceLink(title="Khan Academy — Probability & Statistics", url="https://www.youtube.com/@khanacademy", kind="youtube"))
+        return study_links, youtube_links
+
     study_links = [
         ResourceLink(title="GARP RAI Official Curriculum & Chapters", url="https://www.garp.org/rai/program-exam", kind="official"),
         ResourceLink(title="GARP RAI Study Materials & Candidate Guide", url="https://www.garp.org/rai/study-materials", kind="official"),

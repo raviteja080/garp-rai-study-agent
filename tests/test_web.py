@@ -63,3 +63,16 @@ def test_web_api_end_to_end(tmp_path: Path) -> None:
     assert r_ics.status_code == 200
     assert "BEGIN:VCALENDAR" in r_ics.text
     assert r_ics.text.count("BEGIN:VEVENT") == 3
+
+    # Verify 2027 FRM Part I and Part II built-in tracks work zero-download
+    for prog, expected_modules in (("frm-part1", 4), ("frm-part2", 6)):
+        r_cur = client.get(f"/api/curriculum?program={prog}")
+        assert r_cur.status_code == 200
+        assert len(r_cur.json()["modules"]) == expected_modules
+
+        r_frm_today = client.get(f"/api/today?program={prog}")
+        assert r_frm_today.status_code == 200
+        frm_bundle = r_frm_today.json()["bundle"]
+        assert frm_bundle["study_links"]
+        assert frm_bundle["youtube_links"]
+        assert frm_bundle["quiz_questions"]

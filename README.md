@@ -1,8 +1,10 @@
-# GARP Risk and AI (RAI™) Browser Study Agent
+# GARP RAI™ & 2027 FRM® Browser Study Agent
 
-A shareable browser-based AI study agent for the **GARP Risk and AI (RAI™) Certificate** (`https://www.garp.org/rai`). It extracts the official curriculum and April 2027 exam logistics, ingests your PDFs/notes, generates an adaptive daily planner, provides an interactive AI study tutor + MCQ quizzer + flip flashcards, and sends **thrice-daily study alerts** (`08:30`, `13:30`, `20:30`).
+A shareable browser-based AI study agent for both the **GARP Risk and AI (RAI™) Certificate** (`https://www.garp.org/rai`) and **2027 GARP FRM® Part I & Part II** (`https://www.garp.org/frm`). Built for working professionals at **30 minutes/day**, with curated study material links, YouTube explainers, adaptive daily planning, AI study tutoring, MCQ quizzes, flashcards, and **thrice-daily study alerts** (`08:30`, `13:30`, `20:30`).
 
 ## Features
+
+- **Multi-Program Switcher**: Switch in one click between **GARP RAI™ (Apr/Oct 2027)**, **2027 FRM® Part I (May/Aug/Nov 2027)**, and **2027 FRM® Part II (May/Aug/Nov 2027)** — pre-loaded with official modules, chapters, and Learning Objectives.
 
 - **Browser Study Dashboard**: Interactive single-page web app (`http://127.0.0.1:8000`) with Today's Study Brief, Flip Flashcards, Active-Recall MCQ Quiz, AI Study Tutor Chat, Daily Planner, and Curriculum & PDF Upload.
 - **Live Curriculum Extractor**: Scrapes `garp.org/rai` modules, all 11 *Tools and Techniques* chapters, exam structure (80 MCQs / 4 hours), and 2027 exam dates.
