@@ -17,8 +17,8 @@ A shareable browser-based AI study agent for the **GARP Risk and AI (RAI™) Cer
 ## Quick Start (Run in Browser)
 
 ```bash
-git clone <your-github-repo-url>
-cd garp_rai_agent
+git clone https://github.com/raviteja080/garp-rai-study-agent.git
+cd garp-rai-study-agent
 pip install -r requirements.txt
 pip install -e . --no-deps
 python -m garp_rai_agent.web
