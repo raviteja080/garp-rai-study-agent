@@ -527,24 +527,30 @@ class StudyMaterialAI:
         curated = _match_curated_entry(unit)
         q_text, opts, correct_idx, expl = curated["mcq"]
         phase_note = f" ({entry.phase} - {entry.focus_prompt})" if entry else ""
+        if self.config.program == "frm-part1":
+            exam_label, exam_q = "GARP FRM Part I", "100-question"
+        elif self.config.program == "frm-part2":
+            exam_label, exam_q = "GARP FRM Part II", "80-question"
+        else:
+            exam_label, exam_q = "GARP RAI", "80-question"
 
         exec_summary = (
             f"{unit.summary}{phase_note} "
-            f"For the 80-question GARP RAI exam, connect technical mechanics of '{unit.title}' "
-            f"directly to model risk controls, validation evidence, and real-world financial governance."
+            f"For the {exam_q} {exam_label} exam, connect technical mechanics of '{unit.title}' "
+            f"directly to risk measurement, governance controls, and real-world financial practice."
         )
 
         concepts_str = ", ".join(unit.key_concepts) if unit.key_concepts else unit.title
         q2 = QuizQuestion(
-            question=f"Within GARP RAI '{unit.module_title}', which focus area is central to '{unit.title}'?",
+            question=f"Within {exam_label} '{unit.module_title}', which focus area is central to '{unit.title}'?",
             options=[
-                f"Applying {concepts_str} while evaluating associated model, data, and governance risks",
+                f"Applying {concepts_str} while evaluating associated risk drivers, assumptions, and controls",
                 "Replacing all model documentation with unmonitored black-box predictions",
                 "Eliminating out-of-sample testing once training loss converges",
-                "Ignoring regulatory requirements when deploying open-source models",
+                "Ignoring regulatory requirements when managing institutional risk",
             ],
             correct_index=0,
-            explanation=f"GARP RAI emphasizes pairing technical knowledge ({concepts_str}) with disciplined risk identification and governance.",
+            explanation=f"{exam_label} emphasizes pairing quantitative/technical rigor ({concepts_str}) with disciplined risk identification and governance.",
             unit_id=unit.unit_id,
         )
 
@@ -558,7 +564,7 @@ class StudyMaterialAI:
 
         flashcards = [
             Flashcard(
-                front=f"What is the core objective of '{unit.title}' in GARP RAI?",
+                front=f"What is the core objective of '{unit.title}' in {exam_label}?",
                 back=unit.summary,
                 unit_id=unit.unit_id,
             ),
