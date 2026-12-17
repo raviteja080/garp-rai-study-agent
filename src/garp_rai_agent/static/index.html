@@ -1,0 +1,613 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>GARP RAI™ AI Study Agent</title>
+  <style>
+    :root {
+      --bg: #0b1020;
+      --surface: #131a2e;
+      --surface-2: #1a2340;
+      --border: #283559;
+      --text: #e8edf7;
+      --muted: #9aa7c7;
+      --accent: #6366f1;
+      --accent-2: #10b981;
+      --warn: #f59e0b;
+      --danger: #ef4444;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.55;
+    }
+    header {
+      position: sticky; top: 0; z-index: 20;
+      background: rgba(11, 16, 32, 0.92);
+      backdrop-filter: blur(10px);
+      border-bottom: 1px solid var(--border);
+      padding: 14px 24px;
+      display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px;
+    }
+    .brand { display: flex; align-items: center; gap: 12px; }
+    .logo {
+      width: 38px; height: 38px; border-radius: 10px;
+      background: linear-gradient(135deg, var(--accent), var(--accent-2));
+      display: grid; place-items: center; font-weight: 800; font-size: 16px; color: #fff;
+    }
+    .brand h1 { margin: 0; font-size: 17px; }
+    .brand small { color: var(--muted); display: block; font-size: 12px; }
+    .header-stats { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+    .pill {
+      background: var(--surface-2); border: 1px solid var(--border);
+      padding: 6px 12px; border-radius: 999px; font-size: 12.5px; color: var(--text);
+    }
+    .pill strong { color: var(--accent-2); }
+    button, .btn {
+      background: var(--accent); color: #fff; border: none; border-radius: 8px;
+      padding: 8px 14px; font-size: 13px; font-weight: 600; cursor: pointer;
+      text-decoration: none; display: inline-flex; align-items: center; gap: 6px;
+      transition: opacity 0.15s, transform 0.1s;
+    }
+    button:hover, .btn:hover { opacity: 0.92; }
+    button:active { transform: translateY(1px); }
+    button.secondary { background: var(--surface-2); border: 1px solid var(--border); color: var(--text); }
+    button.success { background: var(--accent-2); color: #041d15; }
+    button.warn { background: var(--warn); color: #1b1100; }
+
+    .layout {
+      max-width: 1260px; margin: 0 auto; padding: 20px 24px 60px;
+      display: grid; grid-template-columns: 230px 1fr; gap: 20px;
+    }
+    @media (max-width: 880px) { .layout { grid-template-columns: 1fr; } }
+
+    nav {
+      display: flex; flex-direction: column; gap: 6px; position: sticky; top: 84px; height: fit-content;
+    }
+    @media (max-width: 880px) { nav { flex-direction: row; flex-wrap: wrap; position: static; } }
+    .nav-btn {
+      justify-content: flex-start; background: transparent; color: var(--muted);
+      border: 1px solid transparent; padding: 10px 14px; border-radius: 10px; font-size: 14px;
+    }
+    .nav-btn.active {
+      background: var(--surface); border-color: var(--border); color: var(--text);
+    }
+
+    .card {
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: 14px; padding: 20px; margin-bottom: 16px;
+    }
+    .card h2, .card h3 { margin-top: 0; }
+    .grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 16px; }
+    .tag {
+      display: inline-block; background: var(--surface-2); border: 1px solid var(--border);
+      padding: 4px 10px; border-radius: 999px; font-size: 12px; margin: 3px 4px 3px 0; color: #c7d2fe;
+    }
+    .muted { color: var(--muted); }
+    .tab-panel { display: none; }
+    .tab-panel.active { display: block; }
+
+    .flashcard {
+      background: var(--surface-2); border: 1px solid var(--border); border-radius: 12px;
+      padding: 16px; cursor: pointer; transition: border-color 0.2s;
+    }
+    .flashcard:hover { border-color: var(--accent); }
+    .flashcard .fc-label { font-size: 11px; text-transform: uppercase; letter-spacing: 0.06em; color: var(--accent-2); }
+    .flashcard .fc-back { display: none; margin-top: 10px; padding-top: 10px; border-top: 1px dashed var(--border); color: #d1fae5; }
+    .flashcard.flipped .fc-back { display: block; }
+
+    .mcq { background: var(--surface-2); border: 1px solid var(--border); border-radius: 12px; padding: 16px; margin-bottom: 14px; }
+    .mcq-opt {
+      display: block; width: 100%; text-align: left; margin-top: 8px; padding: 10px 12px;
+      background: var(--surface); border: 1px solid var(--border); color: var(--text); font-weight: 400;
+    }
+    .mcq-opt.correct { border-color: var(--accent-2); background: rgba(16, 185, 129, 0.16); }
+    .mcq-opt.wrong { border-color: var(--danger); background: rgba(239, 68, 68, 0.16); }
+    .mcq-expl { margin-top: 10px; font-size: 13px; color: #cbd5e1; display: none; }
+
+    .chat-box {
+      height: 360px; overflow-y: auto; background: var(--bg); border: 1px solid var(--border);
+      border-radius: 12px; padding: 14px; display: flex; flex-direction: column; gap: 10px;
+    }
+    .msg { max-width: 85%; padding: 10px 14px; border-radius: 12px; font-size: 13.5px; white-space: pre-wrap; }
+    .msg.user { align-self: flex-end; background: var(--accent); color: #fff; }
+    .msg.bot { align-self: flex-start; background: var(--surface-2); border: 1px solid var(--border); }
+    .chat-form { display: flex; gap: 8px; margin-top: 10px; }
+    input[type="text"], input[type="number"], input[type="date"], input[type="password"], select {
+      background: var(--bg); color: var(--text); border: 1px solid var(--border);
+      border-radius: 8px; padding: 8px 12px; font-size: 13.5px;
+    }
+    .chat-form input { flex: 1; }
+
+    table { width: 100%; border-collapse: collapse; font-size: 13px; }
+    th, td { text-align: left; padding: 9px 10px; border-bottom: 1px solid var(--border); }
+    th { color: var(--muted); font-weight: 600; }
+    tr.clickable:hover { background: var(--surface-2); cursor: pointer; }
+    .badge { padding: 2px 8px; border-radius: 999px; font-size: 11.5px; font-weight: 600; }
+    .badge.completed { background: rgba(16, 185, 129, 0.2); color: #6ee7b7; }
+    .badge.pending { background: rgba(148, 163, 184, 0.18); color: #cbd5e1; }
+    .badge.in_progress { background: rgba(245, 158, 11, 0.2); color: #fcd34d; }
+    .toast-banner {
+      position: fixed; bottom: 20px; right: 20px; z-index: 50; max-width: 360px;
+      background: var(--surface-2); border: 1px solid var(--accent-2); border-radius: 12px;
+      padding: 14px 16px; box-shadow: 0 12px 32px rgba(0,0,0,0.45); display: none;
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="brand">
+      <div class="logo">RAI</div>
+      <div>
+        <h1>GARP Risk & AI (RAI™) Study Agent</h1>
+        <small>Curriculum Extractor · Adaptive Daily Planner · 3x/Day Study Alerts</small>
+      </div>
+    </div>
+    <div class="header-stats">
+      <span class="pill" id="pillExam">Exam: <strong>--</strong></span>
+      <span class="pill" id="pillProgress">Progress: <strong>0%</strong></span>
+      <span class="pill" id="pillQuiz">Quiz Accuracy: <strong>--</strong></span>
+      <button class="secondary" onclick="syncCurriculum(this)">Sync garp.org/rai</button>
+    </div>
+  </header>
+
+  <div class="layout">
+    <nav>
+      <button class="nav-btn active" data-tab="today">Today's Study</button>
+      <button class="nav-btn" data-tab="quiz">Practice Quiz</button>
+      <button class="nav-btn" data-tab="tutor">AI Study Tutor</button>
+      <button class="nav-btn" data-tab="planner">Daily Planner</button>
+      <button class="nav-btn" data-tab="curriculum">Curriculum & PDFs</button>
+      <button class="nav-btn" data-tab="alerts">3x/Day Alerts</button>
+    </nav>
+
+    <main>
+      <!-- TODAY TAB -->
+      <section id="tab-today" class="tab-panel active">
+        <div class="card">
+          <div style="display:flex; justify-content:space-between; flex-wrap:wrap; gap:12px; align-items:flex-start;">
+            <div>
+              <span class="tag" id="todayMeta">Day --</span>
+              <h2 id="todayTitle" style="margin:8px 0 4px;">Loading study brief...</h2>
+              <div class="muted" id="todayModule"></div>
+            </div>
+            <div style="display:flex; gap:8px; align-items:center;">
+              <button class="success" id="btnCompleteDay" onclick="markDayComplete()">Mark Day Complete</button>
+            </div>
+          </div>
+          <p id="todaySummary" style="margin-top:14px;"></p>
+          <div id="todayConcepts"></div>
+        </div>
+
+        <div class="grid-2">
+          <div class="card">
+            <h3>Learning Objectives</h3>
+            <ul id="todayLOs"></ul>
+          </div>
+          <div class="card">
+            <h3>Risk & Governance Lens</h3>
+            <p id="todayRisk"></p>
+            <div id="todayExcerpts" class="muted" style="font-size:12.5px;"></div>
+          </div>
+        </div>
+
+        <div class="card">
+          <h3>Active-Recall Flashcards <small class="muted">(click any card to flip)</small></h3>
+          <div class="grid-2" id="todayFlashcards"></div>
+        </div>
+      </section>
+
+      <!-- QUIZ TAB -->
+      <section id="tab-quiz" class="tab-panel">
+        <div class="card">
+          <h2>Active-Recall Exam Practice</h2>
+          <p class="muted" id="quizSubtitle">Modeled on the 80-question GARP RAI multiple-choice format.</p>
+          <div id="quizContainer"></div>
+        </div>
+      </section>
+
+      <!-- TUTOR TAB -->
+      <section id="tab-tutor" class="tab-panel">
+        <div class="card">
+          <div style="display:flex; justify-content:space-between; flex-wrap:wrap; gap:10px; align-items:center; margin-bottom:12px;">
+            <div>
+              <h2 style="margin:0;">AI Study Tutor</h2>
+              <small class="muted">Grounded in GARP RAI syllabus + your uploaded PDFs</small>
+            </div>
+            <input type="password" id="geminiKeyInput" placeholder="Optional Gemini API Key (browser-only)" style="width:260px;" />
+          </div>
+          <div style="margin-bottom:10px;">
+            <button class="secondary" onclick="askPreset('Summarize the main exam traps in today’s topic.')">Exam traps</button>
+            <button class="secondary" onclick="askPreset('Give me a real-world banking risk example for this topic.')">Banking example</button>
+            <button class="secondary" onclick="askPreset('What governance controls apply here?')">Governance controls</button>
+          </div>
+          <div class="chat-box" id="chatBox">
+            <div class="msg bot">Ask me anything about today's GARP RAI topic, model risk controls, or your uploaded study materials.</div>
+          </div>
+          <form class="chat-form" onsubmit="sendChat(event)">
+            <input type="text" id="chatInput" placeholder="Ask a question about today's RAI topic..." required />
+            <button type="submit">Ask Tutor</button>
+          </form>
+        </div>
+      </section>
+
+      <!-- PLANNER TAB -->
+      <section id="tab-planner" class="tab-panel">
+        <div class="card">
+          <h2>Customize Daily Study Plan</h2>
+          <div style="display:flex; flex-wrap:wrap; gap:10px; align-items:flex-end;">
+            <div>
+              <label class="muted" style="display:block; font-size:12px;">Daily Minutes</label>
+              <input type="number" id="planMinutes" value="60" min="20" max="300" />
+            </div>
+            <div>
+              <label class="muted" style="display:block; font-size:12px;">Target Exam Date</label>
+              <input type="date" id="planExamDate" value="2027-04-03" />
+            </div>
+            <button onclick="regeneratePlan()">Rebuild Schedule</button>
+            <select id="planPhaseFilter" onchange="loadPlan()">
+              <option value="">All Phases</option>
+              <option value="Foundation">Foundation</option>
+              <option value="Deep Dive">Deep Dive</option>
+              <option value="Governance & Risk">Governance & Risk</option>
+              <option value="Case Studies">Case Studies</option>
+              <option value="Review & Mock Exams">Review & Mock Exams</option>
+              <option value="Exam Taper">Exam Taper</option>
+            </select>
+          </div>
+        </div>
+        <div class="card" style="overflow-x:auto;">
+          <h3>Study Schedule <small class="muted">(click any day to open it)</small></h3>
+          <table>
+            <thead>
+              <tr><th>Day</th><th>Date</th><th>Phase</th><th>Topic</th><th>Min</th><th>Status</th></tr>
+            </thead>
+            <tbody id="planTableBody"></tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- CURRICULUM & PDFS TAB -->
+      <section id="tab-curriculum" class="tab-panel">
+        <div class="card">
+          <h2>Upload Official GARP PDFs & Study Notes</h2>
+          <p class="muted">Upload your Candidate Guide, Study Guide & Learning Objectives PDF, or `.md`/`.txt` notes. They stay local on the server and ground your daily briefs & tutor answers.</p>
+          <div style="display:flex; flex-wrap:wrap; gap:10px; align-items:center;">
+            <input type="file" id="materialFile" accept=".pdf,.md,.txt" />
+            <button onclick="uploadMaterial()">Upload & Index</button>
+          </div>
+          <div id="materialsStatus" class="muted" style="margin-top:10px; font-size:13px;"></div>
+        </div>
+        <div class="card">
+          <h2>GARP RAI Official Curriculum</h2>
+          <div id="curriculumList"></div>
+        </div>
+      </section>
+
+      <!-- ALERTS TAB -->
+      <section id="tab-alerts" class="tab-panel">
+        <div class="card">
+          <h2>Thrice-Daily Study Alerts (08:30 · 13:30 · 20:30)</h2>
+          <p class="muted">Enable browser notifications while this tab is open, or download the recurring calendar file so alerts reach your phone and desktop even offline.</p>
+          <div style="display:flex; flex-wrap:wrap; gap:10px; margin-bottom:14px;">
+            <button class="success" onclick="enableBrowserNotifications()">Enable Browser Notifications</button>
+            <a class="btn" href="/api/alerts/ics" download="garp_rai_3x_daily_alerts.ics">Download 3x/Day .ICS Calendar</a>
+            <button class="secondary" onclick="testNotification()">Test Browser Alert</button>
+          </div>
+          <div id="notifStatus" class="muted" style="font-size:13px; margin-bottom:14px;"></div>
+          <div class="grid-2" id="alertSlotsGrid"></div>
+        </div>
+        <div class="card" id="alertPreviewCard" style="display:none;">
+          <h3 id="alertPreviewTitle">Alert Digest</h3>
+          <pre id="alertPreviewBody" style="white-space:pre-wrap; font-family:inherit; margin:0;"></pre>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <div class="toast-banner" id="toastBanner">
+    <strong id="toastTitle"></strong>
+    <div id="toastMsg" class="muted" style="font-size:13px; margin-top:4px;"></div>
+  </div>
+
+  <script>
+    let currentStudyDate = null;
+    const SLOT_TIMES = [
+      { slot: "morning", hour: 8, minute: 30, label: "08:30 Morning Study Brief" },
+      { slot: "afternoon", hour: 13, minute: 30, label: "13:30 Afternoon Recall Quiz" },
+      { slot: "evening", hour: 20, minute: 30, label: "20:30 Evening Recap & Flashcards" },
+    ];
+
+    document.querySelectorAll(".nav-btn").forEach(btn => {
+      btn.addEventListener("click", () => switchTab(btn.dataset.tab));
+    });
+
+    function switchTab(tab) {
+      document.querySelectorAll(".nav-btn").forEach(b => b.classList.toggle("active", b.dataset.tab === tab));
+      document.querySelectorAll(".tab-panel").forEach(p => p.classList.toggle("active", p.id === `tab-${tab}`));
+    }
+
+    function showBanner(title, msg) {
+      const el = document.getElementById("toastBanner");
+      document.getElementById("toastTitle").textContent = title;
+      document.getElementById("toastMsg").textContent = msg;
+      el.style.display = "block";
+      setTimeout(() => { el.style.display = "none"; }, 5000);
+    }
+
+    async function api(url, opts = {}) {
+      const res = await fetch(url, opts);
+      if (!res.ok) throw new Error(await res.text());
+      return res.json();
+    }
+
+    function updateHeader(progress) {
+      document.getElementById("pillExam").innerHTML = `Exam: <strong>${progress.days_until_exam}d left</strong> (${progress.target_exam_date})`;
+      document.getElementById("pillProgress").innerHTML = `Progress: <strong>${progress.completion_pct}%</strong> (${progress.completed_days}/${progress.total_planned_days})`;
+      const acc = progress.quiz_accuracy_pct === null ? "--" : `${progress.quiz_accuracy_pct}%`;
+      document.getElementById("pillQuiz").innerHTML = `Quiz Accuracy: <strong>${acc}</strong>`;
+    }
+
+    async function loadToday(dateStr = null) {
+      const url = dateStr ? `/api/today?date=${encodeURIComponent(dateStr)}` : "/api/today";
+      const data = await api(url);
+      const { entry, bundle, progress } = data;
+      currentStudyDate = entry.study_date;
+      updateHeader(progress);
+
+      document.getElementById("todayMeta").textContent = `Day ${entry.day_number} · ${entry.study_date} · ${entry.phase} · ${entry.planned_minutes} min`;
+      document.getElementById("todayTitle").textContent = bundle.topic_title;
+      document.getElementById("todayModule").textContent = `${bundle.module_title} · Status: ${entry.status.toUpperCase()} · Engine: ${bundle.generated_by}`;
+      document.getElementById("todaySummary").textContent = bundle.executive_summary;
+
+      const btnComplete = document.getElementById("btnCompleteDay");
+      btnComplete.textContent = entry.status === "completed" ? "Completed ✓" : "Mark Day Complete";
+
+      document.getElementById("todayConcepts").innerHTML = bundle.key_concepts.map(c => `<span class="tag">${c}</span>`).join("");
+      document.getElementById("todayLOs").innerHTML = bundle.learning_objectives.map(l => `<li>${l}</li>`).join("");
+      document.getElementById("todayRisk").textContent = bundle.risk_implications;
+      document.getElementById("todayExcerpts").innerHTML = bundle.material_excerpts.length
+        ? "<strong>Matched Study Excerpts:</strong><br>" + bundle.material_excerpts.map(e => `• ${e}`).join("<br>")
+        : "No local PDF excerpts matched yet — upload PDFs under Curriculum & PDFs.";
+
+      document.getElementById("todayFlashcards").innerHTML = bundle.flashcards.map((fc, idx) => `
+        <div class="flashcard" onclick="this.classList.toggle('flipped')">
+          <div class="fc-label">Flashcard ${idx + 1} · Click to Reveal</div>
+          <div style="margin-top:6px; font-weight:600;">${fc.front}</div>
+          <div class="fc-back">${fc.back}</div>
+        </div>
+      `).join("");
+
+      renderQuiz(entry, bundle);
+    }
+
+    function renderQuiz(entry, bundle) {
+      const labels = ["A", "B", "C", "D"];
+      document.getElementById("quizSubtitle").textContent = `Day ${entry.day_number}: ${bundle.topic_title}`;
+      document.getElementById("quizContainer").innerHTML = bundle.quiz_questions.map((q, qi) => `
+        <div class="mcq" id="mcq-${qi}">
+          <div style="font-weight:600;">Q${qi + 1}. ${q.question}</div>
+          ${q.options.map((opt, oi) => `
+            <button class="mcq-opt" onclick="answerMcq(${qi}, ${oi}, ${q.correct_index}, '${q.unit_id}', ${JSON.stringify(q.question)}, ${JSON.stringify(q.explanation)})">
+              ${labels[oi]}. ${opt}
+            </button>
+          `).join("")}
+          <div class="mcq-expl" id="mcq-expl-${qi}"></div>
+        </div>
+      `).join("");
+    }
+
+    async function answerMcq(qi, selectedIdx, correctIdx, unitId, question, explanation) {
+      const card = document.getElementById(`mcq-${qi}`);
+      const buttons = card.querySelectorAll(".mcq-opt");
+      buttons.forEach((b, i) => {
+        b.disabled = true;
+        if (i === correctIdx) b.classList.add("correct");
+        else if (i === selectedIdx) b.classList.add("wrong");
+      });
+      const expl = document.getElementById(`mcq-expl-${qi}`);
+      expl.style.display = "block";
+      expl.textContent = (selectedIdx === correctIdx ? "Correct! " : "Not quite. ") + explanation;
+
+      const res = await api("/api/quiz/answer", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          study_date: currentStudyDate,
+          unit_id: unitId,
+          question,
+          selected_index: selectedIdx,
+          correct_index: correctIdx,
+        }),
+      });
+      updateHeader(res.progress);
+    }
+
+    async function markDayComplete() {
+      const res = await api(`/api/plan/${currentStudyDate}/status`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ status: "completed" }),
+      });
+      updateHeader(res.progress);
+      showBanner("Day Completed", `Logged ${currentStudyDate} as complete!`);
+      loadToday(currentStudyDate);
+      loadPlan();
+    }
+
+    async function syncCurriculum(btn) {
+      btn.disabled = true;
+      btn.textContent = "Syncing...";
+      try {
+        const res = await api("/api/sync", { method: "POST" });
+        showBanner("Curriculum Synced", `Extracted ${res.modules} modules and ${res.units} units from garp.org/rai.`);
+        await loadCurriculum();
+        await loadToday(currentStudyDate);
+      } finally {
+        btn.disabled = false;
+        btn.textContent = "Sync garp.org/rai";
+      }
+    }
+
+    async function loadPlan() {
+      const phase = document.getElementById("planPhaseFilter").value;
+      const url = phase ? `/api/plan?phase=${encodeURIComponent(phase)}` : "/api/plan";
+      const data = await api(url);
+      document.getElementById("planTableBody").innerHTML = data.entries.map(e => `
+        <tr class="clickable" onclick="openPlannedDay('${e.study_date}')">
+          <td>${e.day_number}</td>
+          <td>${e.study_date}</td>
+          <td>${e.phase}</td>
+          <td>${e.topic_title}</td>
+          <td>${e.planned_minutes}</td>
+          <td><span class="badge ${e.status}">${e.status}</span></td>
+        </tr>
+      `).join("");
+    }
+
+    async function openPlannedDay(d) {
+      await loadToday(d);
+      switchTab("today");
+    }
+
+    async function regeneratePlan() {
+      const daily_minutes = parseInt(document.getElementById("planMinutes").value || "60", 10);
+      const exam_date = document.getElementById("planExamDate").value || "2027-04-03";
+      const res = await api("/api/plan", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ daily_minutes, exam_date }),
+      });
+      showBanner("Plan Rebuilt", `Generated ${res.total_days} study days targeting ${exam_date}.`);
+      await loadPlan();
+      await loadToday();
+    }
+
+    async function loadCurriculum() {
+      const snap = await api("/api/curriculum");
+      document.getElementById("curriculumList").innerHTML = snap.modules.map(m => `
+        <div style="padding:12px 0; border-bottom:1px solid var(--border);">
+          <strong>${m.order_index}. ${m.title}</strong> ${m.is_optional ? '<span class="tag">Optional</span>' : ''}
+          <div class="muted" style="font-size:13px; margin-top:4px;">${m.description}</div>
+          ${m.chapters.length ? `<ul style="margin:6px 0 0;">${m.chapters.map(c => `<li>${c}</li>`).join("")}</ul>` : ""}
+        </div>
+      `).join("");
+      const mats = await api("/api/materials");
+      document.getElementById("materialsStatus").textContent =
+        `Indexed files: ${Object.keys(mats.indexed_files).join(", ") || "None yet"} (${mats.chunk_count} chunks)`;
+    }
+
+    async function uploadMaterial() {
+      const input = document.getElementById("materialFile");
+      if (!input.files.length) return alert("Choose a .pdf, .md, or .txt file first.");
+      const fd = new FormData();
+      fd.append("file", input.files[0]);
+      const res = await api("/api/upload", { method: "POST", body: fd });
+      showBanner("Material Indexed", `Uploaded ${res.uploaded} (${res.total_chunks} total chunks).`);
+      await loadCurriculum();
+      await loadToday(currentStudyDate);
+    }
+
+    function askPreset(q) {
+      document.getElementById("chatInput").value = q;
+      sendChat(new Event("submit"));
+    }
+
+    async function sendChat(e) {
+      e.preventDefault();
+      const input = document.getElementById("chatInput");
+      const question = input.value.trim();
+      if (!question) return;
+      input.value = "";
+      const box = document.getElementById("chatBox");
+      box.innerHTML += `<div class="msg user"></div>`;
+      box.lastElementChild.textContent = question;
+      box.scrollTop = box.scrollHeight;
+
+      const key = document.getElementById("geminiKeyInput").value.trim();
+      if (key) localStorage.setItem("garp_rai_gemini_key", key);
+
+      const res = await api("/api/chat", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ question, study_date: currentStudyDate, gemini_api_key: key || null }),
+      });
+      box.innerHTML += `<div class="msg bot"></div>`;
+      box.lastElementChild.textContent = `${res.answer}\n\n[${res.provider}]`;
+      box.scrollTop = box.scrollHeight;
+    }
+
+    async function previewAlert(slot) {
+      const res = await api("/api/alerts/trigger", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ slot, send_toast: false, study_date: currentStudyDate }),
+      });
+      document.getElementById("alertPreviewCard").style.display = "block";
+      document.getElementById("alertPreviewTitle").textContent = res.toast_title;
+      document.getElementById("alertPreviewBody").textContent = `${res.toast_body}\n\nSaved digest: ${res.digest_path}`;
+      if ("Notification" in window && Notification.permission === "granted") {
+        new Notification(res.toast_title, { body: res.toast_body });
+      } else {
+        showBanner(res.toast_title, res.toast_body);
+      }
+    }
+
+    function renderAlertSlots() {
+      document.getElementById("alertSlotsGrid").innerHTML = SLOT_TIMES.map(s => `
+        <div class="mcq">
+          <strong>${s.label}</strong>
+          <div class="muted" style="font-size:12.5px; margin:6px 0 10px;">Fires daily at ${String(s.hour).padStart(2,"0")}:${String(s.minute).padStart(2,"0")} local time</div>
+          <button class="secondary" onclick="previewAlert('${s.slot}')">Trigger ${s.slot} Alert Now</button>
+        </div>
+      `).join("");
+      updateNotifStatus();
+    }
+
+    function updateNotifStatus() {
+      const el = document.getElementById("notifStatus");
+      if (!("Notification" in window)) el.textContent = "Browser Notification API not supported in this browser — use the .ICS calendar export.";
+      else el.textContent = `Browser Notification Permission: ${Notification.permission.toUpperCase()}`;
+    }
+
+    async function enableBrowserNotifications() {
+      if (!("Notification" in window)) return;
+      await Notification.requestPermission();
+      updateNotifStatus();
+      if (Notification.permission === "granted") {
+        new Notification("GARP RAI Alerts Enabled", { body: "You will receive study alerts at 08:30, 13:30, and 20:30 while this tab is open." });
+      }
+    }
+
+    function testNotification() {
+      previewAlert("morning");
+    }
+
+    // Check every 20 seconds if a 08:30 / 13:30 / 20:30 alert slot is due
+    setInterval(() => {
+      const now = new Date();
+      const todayKey = now.toISOString().slice(0, 10);
+      for (const s of SLOT_TIMES) {
+        if (now.getHours() === s.hour && now.getMinutes() === s.minute) {
+          const dedupKey = `rai_alert_${todayKey}_${s.slot}`;
+          if (!localStorage.getItem(dedupKey)) {
+            localStorage.setItem(dedupKey, "1");
+            previewAlert(s.slot);
+          }
+        }
+      }
+    }, 20000);
+
+    (async () => {
+      const savedKey = localStorage.getItem("garp_rai_gemini_key");
+      if (savedKey) document.getElementById("geminiKeyInput").value = savedKey;
+      renderAlertSlots();
+      await Promise.all([loadToday(), loadPlan(), loadCurriculum()]);
+    })();
+  </script>
+</body>
+</html>

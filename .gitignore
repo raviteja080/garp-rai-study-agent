@@ -1,0 +1,14 @@
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+.venv/
+venv/
+.env
+data/
+materials/*.pdf
+materials/*.txt
+materials/*.md
+!materials/README.md
+dist/
+build/
