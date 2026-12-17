@@ -64,7 +64,7 @@ def ingest(
 
 @app.command()
 def plan(
-    daily_minutes: int = typer.Option(60, "--daily-minutes", "-m", help="Target study minutes per day."),
+    daily_minutes: int = typer.Option(30, "--daily-minutes", "-m", help="Target study minutes per day."),
     exam_date: str = typer.Option("2027-04-03", "--exam-date", help="Target exam date (YYYY-MM-DD)."),
     start_date: Optional[str] = typer.Option(None, "--start-date", help="Plan start date (YYYY-MM-DD)."),
     days: int = typer.Option(14, "--show", "-n", help="Number of upcoming plan days to display."),

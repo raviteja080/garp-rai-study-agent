@@ -10,7 +10,7 @@ import requests
 
 from .config import AgentConfig
 from .extractor import LocalMaterialsIngestor
-from .models import DailyPlanEntry, Flashcard, QuizQuestion, StudyBundle, StudyUnit
+from .models import DailyPlanEntry, Flashcard, QuizQuestion, ResourceLink, StudyBundle, StudyUnit
 
 # Curated domain-accurate knowledge bank so the agent produces high-value RAI study
 # guides, MCQs, and flashcards out-of-the-box even when no external LLM API key is set.
@@ -264,6 +264,46 @@ def _match_curated_entry(unit: StudyUnit) -> dict[str, Any]:
     return _CURATED_KNOWLEDGE["governance"]
 
 
+def _curated_resources_for_unit(unit: StudyUnit) -> tuple[list[ResourceLink], list[ResourceLink]]:
+    """Return verified official study material links and YouTube explainer links for a unit."""
+    study_links = [
+        ResourceLink(title="GARP RAI Official Curriculum & Chapters", url="https://www.garp.org/rai/program-exam", kind="official"),
+        ResourceLink(title="GARP RAI Study Materials & Candidate Guide", url="https://www.garp.org/rai/study-materials", kind="official"),
+        ResourceLink(title="2027 GARP RAI Candidate Guide", url="https://www.garp.org/landing/rai-candidate-guide", kind="official"),
+    ]
+    youtube_links = [
+        ResourceLink(title="GARP Official YouTube Channel", url="https://www.youtube.com/@GARPvideo", kind="youtube"),
+    ]
+
+    haystack = f"{unit.module_id} {unit.title}".lower()
+    if any(k in haystack for k in ("genai", "llm", "agentic", "natural language")):
+        youtube_links.extend([
+            ResourceLink(title="Andrej Karpathy — Intro to LLMs & Deep Learning", url="https://www.youtube.com/@AndrejKarpathy", kind="youtube"),
+            ResourceLink(title="3Blue1Brown — Transformers & Attention Visualized", url="https://www.youtube.com/@3blue1brown", kind="youtube"),
+            ResourceLink(title=f"YouTube Deep-Dive: {unit.title}", url=f"https://www.youtube.com/results?search_query={unit.title.replace(' ', '+')}+explained", kind="youtube"),
+        ])
+    elif any(k in haystack for k in ("tools", "unsupervised", "supervised", "semi-supervised", "reinforcement", "estimation", "performance", "history")):
+        youtube_links.extend([
+            ResourceLink(title="StatQuest with Josh Starmer — ML & Statistics", url="https://www.youtube.com/@statquest", kind="youtube"),
+            ResourceLink(title="3Blue1Brown — Neural Networks & Gradient Descent", url="https://www.youtube.com/@3blue1brown", kind="youtube"),
+            ResourceLink(title=f"YouTube Walkthrough: {unit.title}", url=f"https://www.youtube.com/results?search_query=StatQuest+{unit.title.replace(' ', '+')}", kind="youtube"),
+        ])
+    else:
+        youtube_links.extend([
+            ResourceLink(title=f"GARP RAI Topic Search: {unit.title}", url=f"https://www.youtube.com/results?search_query=GARP+RAI+{unit.title.replace(' ', '+')}", kind="youtube"),
+            ResourceLink(title="StatQuest — Bias, Fairness & Model Evaluation", url="https://www.youtube.com/@statquest", kind="youtube"),
+        ])
+
+    if any(k in haystack for k in ("risk", "responsible", "ethical", "governance", "fairness", "explainability", "agentic")):
+        study_links.extend([
+            ResourceLink(title="NIST AI Risk Management Framework (AI RMF 1.0)", url="https://www.nist.gov/itl/ai-risk-management-framework", kind="framework"),
+            ResourceLink(title="EU Artificial Intelligence Act Explorer", url="https://artificialintelligenceact.eu/", kind="framework"),
+            ResourceLink(title="OECD AI Principles", url="https://oecd.ai/en/ai-principles", kind="framework"),
+        ])
+
+    return study_links, youtube_links
+
+
 class StudyMaterialAI:
     """Produces structured daily study bundles via configured LLM or offline RAI engine."""
 
@@ -344,6 +384,7 @@ class StudyMaterialAI:
             ),
         ]
 
+        study_links, youtube_links = _curated_resources_for_unit(unit)
         return StudyBundle(
             unit_id=unit.unit_id,
             topic_title=entry.topic_title if entry else unit.title,
@@ -354,6 +395,8 @@ class StudyMaterialAI:
             key_concepts=unit.key_concepts,
             risk_implications=curated["risk"],
             material_excerpts=excerpts,
+            study_links=study_links,
+            youtube_links=youtube_links,
             quiz_questions=[q1, q2],
             flashcards=flashcards,
         )
@@ -481,6 +524,7 @@ class StudyMaterialAI:
             Flashcard(front=f["front"], back=f["back"], unit_id=unit.unit_id)
             for f in data.get("flashcards", [])[:4]
         ]
+        study_links, youtube_links = _curated_resources_for_unit(unit)
         return StudyBundle(
             unit_id=unit.unit_id,
             topic_title=entry.topic_title if entry else unit.title,
@@ -491,6 +535,8 @@ class StudyMaterialAI:
             key_concepts=list(data.get("key_concepts", unit.key_concepts)),
             risk_implications=data.get("risk_implications", ""),
             material_excerpts=excerpts,
+            study_links=study_links,
+            youtube_links=youtube_links,
             quiz_questions=questions,
             flashcards=flashcards,
         )

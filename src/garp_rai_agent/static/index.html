@@ -195,6 +195,17 @@
           </div>
         </div>
 
+        <div class="grid-2">
+          <div class="card">
+            <h3>Study Material Links</h3>
+            <ul id="todayStudyLinks"></ul>
+          </div>
+          <div class="card">
+            <h3>YouTube Video Explainers</h3>
+            <ul id="todayYoutubeLinks"></ul>
+          </div>
+        </div>
+
         <div class="card">
           <h3>Active-Recall Flashcards <small class="muted">(click any card to flip)</small></h3>
           <div class="grid-2" id="todayFlashcards"></div>
@@ -242,7 +253,7 @@
           <div style="display:flex; flex-wrap:wrap; gap:10px; align-items:flex-end;">
             <div>
               <label class="muted" style="display:block; font-size:12px;">Daily Minutes</label>
-              <input type="number" id="planMinutes" value="60" min="20" max="300" />
+              <input type="number" id="planMinutes" value="30" min="15" max="300" />
             </div>
             <div>
               <label class="muted" style="display:block; font-size:12px;">Target Exam Date</label>
@@ -373,6 +384,11 @@
       document.getElementById("todayExcerpts").innerHTML = bundle.material_excerpts.length
         ? "<strong>Matched Study Excerpts:</strong><br>" + bundle.material_excerpts.map(e => `• ${e}`).join("<br>")
         : "No local PDF excerpts matched yet — upload PDFs under Curriculum & PDFs.";
+
+      document.getElementById("todayStudyLinks").innerHTML = (bundle.study_links || [])
+        .map(l => `<li><a href="${l.url}" target="_blank" rel="noopener" style="color:#93c5fd;">${l.title}</a></li>`).join("");
+      document.getElementById("todayYoutubeLinks").innerHTML = (bundle.youtube_links || [])
+        .map(l => `<li><a href="${l.url}" target="_blank" rel="noopener" style="color:#fca5a5;">${l.title}</a></li>`).join("");
 
       document.getElementById("todayFlashcards").innerHTML = bundle.flashcards.map((fc, idx) => `
         <div class="flashcard" onclick="this.classList.toggle('flipped')">

@@ -108,6 +108,8 @@ $toast = [Windows.UI.Notifications.ToastNotification]::new($xml)
             if bundle.material_excerpts
             else "_No local PDFs matched yet — drop official GARP PDFs into `materials/` and run `ingest`._"
         )
+        study_links_md = "\n".join(f"- [{l.title}]({l.url})" for l in bundle.study_links)
+        yt_links_md = "\n".join(f"- [{l.title}]({l.url})" for l in bundle.youtube_links)
         return f"""# {slot_cfg.title} — {entry.study_date} (08:30 IST)
 
 - **Day:** {entry.day_number} of {progress.get('total_planned_days')} ({progress.get('days_until_exam')} days until April 2027 exam)
@@ -129,12 +131,18 @@ $toast = [Windows.UI.Notifications.ToastNotification]::new($xml)
 ## Risk & Governance Lens
 {bundle.risk_implications}
 
+## Study Material Links
+{study_links_md}
+
+## YouTube Video Explainers
+{yt_links_md}
+
 ## Excerpts from Your Study Materials
 {excerpts}
 
 ## Morning Action Checklist
-- [ ] Read the executive brief and learning objectives ({max(15, entry.planned_minutes // 2)} min)
-- [ ] Review GARP Learning / local notes for **{bundle.topic_title}**
+- [ ] Read the executive brief and learning objectives ({max(10, entry.planned_minutes // 2)} min)
+- [ ] Watch 1 concise YouTube explainer or review GARP Learning for **{bundle.topic_title}**
 - [ ] Watch for the **13:30 IST** active-recall quiz alert
 """
 

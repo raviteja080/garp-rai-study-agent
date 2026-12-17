@@ -111,6 +111,14 @@ class Flashcard(BaseModel):
     unit_id: str
 
 
+class ResourceLink(BaseModel):
+    """Curated external study material or YouTube explainer link."""
+
+    title: str
+    url: str
+    kind: Literal["official", "framework", "youtube"]
+
+
 class StudyBundle(BaseModel):
     """AI-synthesized or curated study guide for a daily study unit."""
 
@@ -123,5 +131,7 @@ class StudyBundle(BaseModel):
     key_concepts: list[str]
     risk_implications: str
     material_excerpts: list[str] = Field(default_factory=list)
+    study_links: list[ResourceLink] = Field(default_factory=list)
+    youtube_links: list[ResourceLink] = Field(default_factory=list)
     quiz_questions: list[QuizQuestion] = Field(default_factory=list)
     flashcards: list[Flashcard] = Field(default_factory=list)

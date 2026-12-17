@@ -37,7 +37,7 @@ class AgentConfig:
     timezone_name: str = field(default="Asia/Kolkata")
     exam_window_label: str = field(default="April 2027")
     target_exam_date: str = field(default="2027-04-03")
-    daily_study_minutes: int = field(default=60)
+    daily_study_minutes: int = field(default=30)
     base_url: str = field(default="https://www.garp.org/rai")
 
     alert_slots: tuple[AlertSlotConfig, ...] = (
